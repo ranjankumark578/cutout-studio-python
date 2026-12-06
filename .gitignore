@@ -1,0 +1,17 @@
+/.dart_tool/
+/build/
+/.web_build/
+/_gen/
+/android/
+/windows/
+/ios/
+/macos/
+/linux/
+/web/
+pubspec.lock
+/assets/web/vendor/*
+/assets/web/data/*
+!/assets/web/vendor/.gitkeep
+!/assets/web/data/.gitkeep
+*.jks
+key.properties

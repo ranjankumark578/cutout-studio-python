@@ -1,0 +1,49 @@
+name: bg_remover
+description: Cutout Studio - remove image backgrounds privately on your device.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_inappwebview: ^6.1.5
+  webview_windows: ^0.4.0
+  file_picker: ^8.1.2
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.1
+  msix: ^3.16.8
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/web/
+    - assets/web/vendor/
+    - assets/web/data/
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: false
+  image_path: "assets/icon/icon.png"
+  adaptive_icon_background: "#1E6BFF"
+  adaptive_icon_foreground: "assets/icon/foreground.png"
+  windows:
+    generate: true
+    image_path: "assets/icon/icon.png"
+    icon_size: 256
+
+# Values marked REPLACE_ME are overridden by the workflow from your Partner Center identity.
+msix_config:
+  display_name: Cutout Studio
+  publisher_display_name: REPLACE_ME
+  identity_name: REPLACE_ME
+  publisher: REPLACE_ME
+  msix_version: 1.0.0.0
+  logo_path: assets/icon/icon.png
+  capabilities: internetClient
+  languages: en-us
+  store: true
