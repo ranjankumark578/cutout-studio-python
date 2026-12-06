@@ -3,7 +3,7 @@ Run AFTER tool/patch_android.py:  python3 tool/patch_chaquopy.py
 Copies python/cutout_fix.py into the app and writes the Kotlin bridge (MethodChannel "cutout/fix")."""
 import pathlib, re, sys
 
-CHAQUOPY = '16.1.0'     # if Gradle says this is incompatible with the Android Gradle plugin, change this one value
+CHAQUOPY = '17.2.0'     # 16.x crashes on Gradle 9 (VersionNumber); 17.x supports Android Gradle plugin 8.x and 9.x
 PYTHON = '3.11'
 ABIS = ['arm64-v8a', 'armeabi-v7a', 'x86_64']
 
@@ -72,6 +72,8 @@ chaquopy {{
     }}
 }}
 '''
+    # Chaquopy needs minSdk >= 24
+    g = re.sub(r'minSdk\s*=\s*flutter\.minSdkVersion', 'minSdk = maxOf(24, flutter.minSdkVersion)', g)
     gradle.write_text(g)
 
 # 3) the Python source
