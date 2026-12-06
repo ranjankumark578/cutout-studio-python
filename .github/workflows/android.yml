@@ -1,0 +1,55 @@
+name: android
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      APP_ORG: ${{ vars.APP_ORG }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check configuration
+        run: |
+          if [ -z "$APP_ORG" ] || [ "$APP_ORG" = "com.example" ]; then
+            echo "::error::Set the repository VARIABLE APP_ORG (for example com.yourname). Google Play rejects com.example."; exit 1
+          fi
+          if grep -rn "REPLACE_ME" docs/privacy.html >/dev/null 2>&1; then
+            echo "::warning::docs/privacy.html still contains REPLACE_ME - fill in your name and email before publishing."
+          fi
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - uses: actions/setup-python@v5          # Chaquopy needs the same Python version on the build machine
+        with: { python-version: '3.10' }
+      - run: bash tool/prepare_web.sh
+      - name: Generate Android project
+        run: |
+          flutter create --org "$APP_ORG" --project-name bg_remover --platforms=android _gen
+          cp -R _gen/android ./android
+          rm -rf _gen
+          python3 tool/patch_android.py
+          python3 tool/patch_chaquopy.py
+      - name: Signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash tool/setup_signing.sh
+      - run: flutter pub get
+      - run: bash tool/patch_plugins.sh
+      - run: dart run flutter_launcher_icons
+      - run: flutter build appbundle --release --build-number ${{ github.run_number }}
+      - run: flutter build apk --release --build-number ${{ github.run_number }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-aab-for-play-store
+          path: build/app/outputs/bundle/release/*.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk-for-testing
+          path: build/app/outputs/flutter-apk/*.apk
