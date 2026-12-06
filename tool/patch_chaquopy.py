@@ -4,7 +4,7 @@ Copies python/cutout_fix.py into the app and writes the Kotlin bridge (MethodCha
 import pathlib, re, sys
 
 CHAQUOPY = '17.2.0'     # 16.x crashes on Gradle 9 (VersionNumber); 17.x supports Android Gradle plugin 8.x and 9.x
-PYTHON = '3.11'
+PYTHON = '3.10'
 ABIS = ['arm64-v8a', 'armeabi-v7a', 'x86_64']
 
 A = pathlib.Path('android')
