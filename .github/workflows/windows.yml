@@ -1,0 +1,55 @@
+name: windows
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      MS_IDENTITY_NAME: ${{ vars.MS_IDENTITY_NAME }}
+      MS_PUBLISHER: ${{ vars.MS_PUBLISHER }}
+      MS_PUBLISHER_DISPLAY_NAME: ${{ vars.MS_PUBLISHER_DISPLAY_NAME }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: bash tool/prepare_web.sh
+      - name: Generate Windows project
+        run: |
+          flutter create --org com.cutoutstudio --project-name bg_remover --platforms=windows _gen
+          cp -R _gen/windows ./windows
+          rm -rf _gen
+          python tool/patch_windows.py
+      - run: flutter pub get
+      - run: dart run flutter_launcher_icons
+      - run: flutter build windows --release
+      - name: Portable zip (for testing on a PC)
+        run: powershell -Command "Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath CutoutStudio-windows.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-portable-zip
+          path: CutoutStudio-windows.zip
+      - name: Microsoft Store package (.msix)
+        run: |
+          if [ -z "$MS_IDENTITY_NAME" ] || [ -z "$MS_PUBLISHER" ] || [ -z "$MS_PUBLISHER_DISPLAY_NAME" ]; then
+            echo "::warning::Variables MS_IDENTITY_NAME / MS_PUBLISHER / MS_PUBLISHER_DISPLAY_NAME are not set - skipping the .msix. Copy them from Partner Center > Product identity."
+          else
+            dart run msix:create --store --build-windows false \
+              --identity-name "$MS_IDENTITY_NAME" --publisher "$MS_PUBLISHER" \
+              --publisher-display-name "$MS_PUBLISHER_DISPLAY_NAME" \
+              --version "1.0.${{ github.run_number }}.0"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-msix-for-microsoft-store
+          path: |
+            build/windows/x64/runner/Release/*.msix
+            build/windows/**/*.msix
+          if-no-files-found: ignore
