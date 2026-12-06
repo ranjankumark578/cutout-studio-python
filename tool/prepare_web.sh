@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 VER="${IMGLY_VERSION:-1.5.5}"
-MODELS="${MODELS:-isnet_fp16}"     # add isnet for the larger "Best" model (bigger app)
+MODELS="${MODELS:-isnet}"     # "Best" model only (the page hides model choices that are not bundled). Use "isnet_fp16 isnet" to also keep Fast
 
 rm -rf .web_build && mkdir .web_build
 echo '{"name":"web-build","version":"1.0.0","private":true}' > .web_build/package.json
